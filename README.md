@@ -64,16 +64,22 @@ A backend REST API for managing employees, departments, leave workflows, role-ba
    - **Swagger UI (`dev` profile):** `http://localhost:8080/swagger-ui.html`
    - **Health Check:** `./scripts/health-check.sh`
 
-## Docker & Local Stack (Recommended)
-Run both MySQL 8 and the Spring Boot API together:
+## Docker & Local Stack
+Run MySQL 8, Spring Boot API, and the Nginx-hosted React frontend together:
 ```bash
 cp -n .env.example .env
+# Edit .env with real DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET, and BOOTSTRAP_ADMIN_*
 docker compose up --build -d
-docker compose logs -f app
+docker compose ps
 ```
+Default Docker Compose ports:
+- **Frontend (Nginx):** `http://localhost:3000` (proxies `/api/` internally to `app:8080`)
+- **Backend API:** `http://127.0.0.1:8081` (avoids colliding with local Spring Boot dev on `8080`)
+- **MySQL 8:** bound locally to `127.0.0.1:3307` (avoiding collisions with local Homebrew MySQL on `3306`)
+
 Verify health:
 ```bash
-curl -i http://localhost:8080/actuator/health
+curl -i http://localhost:3000/actuator/health
 ```
 
 ## Environment Variables
@@ -134,7 +140,13 @@ Every push/PR to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml
 - **Frontend Token Handling:** The backend uses stateless Bearer JWT authentication (`/api/v1/auth/login` and rotating `/api/v1/auth/refresh` tokens) rather than HttpOnly cookies. The React client keeps tokens in memory and `sessionStorage` (never `localStorage`, and passwords are never stored client-side). For hardened production deployments, migrating refresh tokens to `HttpOnly; Secure; SameSite=Strict` cookies is recommended.
 
 ## Screenshots
-- *Add Swagger UI, Postman, or React frontend screenshots here after deployment.*
+| Overview (Light Mode) | Overview (Dark Mode) |
+|---|---|
+| ![Executive Dashboard Light](docs/screenshots/dashboard-light.png) | ![Executive Dashboard Dark](docs/screenshots/dashboard-dark.png) |
+
+| HR & Leave Reports |
+|---|
+| ![HR & Leave Reports](docs/screenshots/reports.png) |
 
 ## Future Improvements
 - Attendance tracking module and biometric/timesheet integration

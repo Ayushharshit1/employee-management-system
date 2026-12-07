@@ -9,7 +9,7 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:${DOCKER_MYSQL_PORT:-3307}:3306"
     volumes:
       - ems_mysql_data:/var/lib/mysql
     healthcheck:
@@ -30,7 +30,7 @@ services:
       mysql:
         condition: service_healthy
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "127.0.0.1:${DOCKER_BACKEND_PORT:-8081}:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8080
@@ -46,13 +46,34 @@ services:
       LEAVE_EXCLUDE_WEEKENDS: ${LEAVE_EXCLUDE_WEEKENDS:-false}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
-      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      SWAGGER_ENABLED: ${PROD_SWAGGER_ENABLED:-false}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"UP\"' || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    container_name: ems-frontend
+    restart: unless-stopped
+    stop_grace_period: 15s
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   ems_mysql_data:

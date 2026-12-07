@@ -35,12 +35,29 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
     await expect(page.getByText(/Employee Growth/i)).toBeVisible();
     await expect(page.getByText(/Department Distribution/i)).toBeVisible();
 
-    // 4. Employee listing
+    // 4. Department listing (ensure at least one active department exists on fresh installs)
+    await page.getByRole('link', { name: 'Departments' }).click();
+    await expect(page).toHaveURL(/\/departments/);
+    await expect(page.getByRole('heading', { name: 'Departments' })).toBeVisible();
+    await page.getByLabel('Active only').check();
+    await expect(
+      page.locator('table').or(page.getByText('No departments found'))
+    ).toBeVisible();
+    if (await page.getByText('No departments found').isVisible()) {
+      await page.getByRole('button', { name: /Add Department/i }).click();
+      const deptDialog = page.getByRole('dialog');
+      await deptDialog.locator('input').nth(0).fill('Engineering');
+      await deptDialog.locator('input').nth(1).fill('ENG');
+      await deptDialog.getByRole('button', { name: /^Create$/i }).click();
+      await expect(page.locator('tr', { hasText: 'Engineering' })).toBeVisible();
+    }
+
+    // 5. Employee listing
     await page.getByRole('link', { name: 'Employees' }).click();
     await expect(page).toHaveURL(/\/employees/);
     await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible();
 
-    // 5. Adding an employee
+    // 6. Adding an employee
     await page.getByRole('button', { name: /Add Employee/i }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel(/Employee Code/i).fill(empCode);
@@ -51,9 +68,10 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
     await dialog.getByLabel(/Designation/i).fill('SDET Engineer');
     await dialog.getByRole('button', { name: /Create Employee/i }).click();
 
+    await page.getByLabel('Search employees').fill(empCode);
     await expect(page.locator('tr', { hasText: empCode })).toContainText('Playwright Tester');
 
-    // 6. Editing an employee
+    // 7. Editing an employee
     const row = page.locator('tr', { hasText: empCode });
     await row.getByTitle('Edit Employee').click();
     const editDialog = page.getByRole('dialog');
@@ -65,11 +83,6 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
     await page.locator('tr', { hasText: empCode }).getByTitle('Deactivate Employee').click();
     await page.getByRole('dialog').getByRole('button', { name: /Deactivate/i }).click();
     await expect(page.locator('tr', { hasText: empCode })).toContainText('INACTIVE');
-
-    // 7. Department listing
-    await page.getByRole('link', { name: 'Departments' }).click();
-    await expect(page).toHaveURL(/\/departments/);
-    await expect(page.getByRole('heading', { name: 'Departments' })).toBeVisible();
 
     // 8. Leave management
     await page.getByRole('link', { name: 'Leave Management' }).click();

@@ -23,7 +23,7 @@ const employeeSchema = z
     dateOfBirth: z.string().min(1, 'Date of birth is required'),
     dateOfJoining: z.string().min(1, 'Date of joining is required'),
     designation: z.string().trim().min(1, 'Designation is required').max(100),
-    departmentId: z.coerce.number().int().positive('Select a department'),
+    departmentId: z.number({ message: 'Select a department' }).int().positive('Select a department'),
     employmentStatus: z.enum(['ACTIVE', 'INACTIVE', 'ON_LEAVE', 'RESIGNED', 'TERMINATED']),
     address: z.string().max(255).optional(),
     userId: z.string().optional(),
@@ -170,7 +170,7 @@ function EmployeeFormBody({
           </label>
           <select
             id="emp-dept"
-            {...register('departmentId')}
+            {...register('departmentId', { valueAsNumber: true })}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
           >
             <option value={0}>Select department</option>

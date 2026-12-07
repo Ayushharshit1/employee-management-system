@@ -21,7 +21,7 @@ const createUserSchema = z.object({
   email: z.string().trim().email('Valid email required').max(150),
   password: z.string().min(8, 'Minimum 8 characters').max(100),
   roles: z.array(z.enum(['ROLE_ADMIN', 'ROLE_HR', 'ROLE_EMPLOYEE'])).min(1, 'Select at least one role'),
-  active: z.boolean().default(true),
+  active: z.boolean(),
 });
 
 type CreateUserValues = z.infer<typeof createUserSchema>;

@@ -20,7 +20,7 @@ const deptSchema = z.object({
   departmentName: z.string().trim().min(1, 'Department name is required').max(100),
   departmentCode: z.string().trim().min(1, 'Department code is required').max(20),
   description: z.string().max(500).optional(),
-  active: z.boolean().default(true),
+  active: z.boolean(),
 });
 
 type DeptFormValues = z.infer<typeof deptSchema>;
