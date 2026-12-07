@@ -13,6 +13,7 @@ import {
 import { Users, UserCheck, UserMinus, CalendarCheck, AlertCircle } from 'lucide-react';
 import { reportsApi } from '../api/reports';
 import { extractApiError } from '../api/client';
+import { useTheme } from '../context/ThemeContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { StatCard } from '../components/StatCard';
 import type {
@@ -25,7 +26,16 @@ import type {
 import { MONTH_SHORT_NAMES } from '../utils/format';
 
 export function ReportsPage() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const currentYear = new Date().getFullYear();
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#0f172a' : '#ffffff',
+    borderColor: isDark ? '#1e293b' : '#e2e8f0',
+    color: isDark ? '#f8fafc' : '#0f172a',
+    borderRadius: '0.75rem',
+    fontSize: '12px',
+  };
   const [year, setYear] = useState(currentYear);
   const [empSummary, setEmpSummary] = useState<EmployeeSummaryReport | null>(null);
   const [deptCounts, setDeptCounts] = useState<DepartmentEmployeeCount[]>([]);
@@ -164,14 +174,14 @@ export function ReportsPage() {
           <h3 className="mb-4 text-base font-semibold">Monthly Leave Requests ({year})</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyLeaveData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                <Tooltip />
-                <Bar dataKey="approved" name="Approved" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="pending" name="Pending" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="rejected" name="Rejected" fill="#ef4444" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <BarChart data={monthlyLeaveData} barGap={4}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e293b' : '#e2e8f0'} vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Bar dataKey="approved" name="Approved" fill="#10b981" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="pending" name="Pending" fill="#f59e0b" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="rejected" name="Rejected" fill="#ef4444" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -182,10 +192,10 @@ export function ReportsPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={growthData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e293b' : '#e2e8f0'} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Line
                   type="monotone"
                   dataKey="cumulative"
