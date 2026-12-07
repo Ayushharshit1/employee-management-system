@@ -11,6 +11,8 @@ import {
   Activity,
   FileCheck2,
   AlertCircle,
+  RefreshCw,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -24,6 +26,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   dashboardApi,
   type EmployeeDashboardData,
@@ -38,7 +41,10 @@ import { MONTH_SHORT_NAMES, formatDate, formatDateTime } from '../utils/format';
 
 export function OverviewPage() {
   const { isAdmin, isPrivileged } = useAuth();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
 
   const [privilegedData, setPrivilegedData] = useState<PrivilegedDashboardData | null>(null);
   const [employeeData, setEmployeeData] = useState<EmployeeDashboardData | null>(null);
@@ -50,10 +56,10 @@ export function OverviewPage() {
     setError(null);
     try {
       if (isPrivileged) {
-        const data = await dashboardApi.fetchPrivilegedDashboard(isAdmin, currentYear);
+        const data = await dashboardApi.fetchPrivilegedDashboard(isAdmin, selectedYear);
         setPrivilegedData(data);
       } else {
-        const data = await dashboardApi.fetchEmployeeDashboard(currentYear);
+        const data = await dashboardApi.fetchEmployeeDashboard(selectedYear);
         setEmployeeData(data);
       }
     } catch (err) {
@@ -61,7 +67,7 @@ export function OverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin, isPrivileged, currentYear]);
+  }, [isAdmin, isPrivileged, selectedYear]);
 
   useEffect(() => {
     void loadDashboard();
@@ -216,6 +222,10 @@ export function OverviewPage() {
   const empSummary = privilegedData!.employeeSummary;
   const deptCounts = privilegedData!.departmentCounts;
   const leaveSummary = privilegedData!.leaveSummary;
+  const totalHiresInYear = privilegedData!.employeeGrowth.months.reduce(
+    (sum, item) => sum + item.newHires,
+    0
+  );
   const growthChartData = privilegedData!.employeeGrowth.months.map((m) => ({
     name: MONTH_SHORT_NAMES[m.month - 1] ?? `M${m.month}`,
     cumulative: m.cumulativeEmployees,
@@ -227,6 +237,23 @@ export function OverviewPage() {
     total: d.totalEmployees,
     active: d.activeEmployees,
   }));
+
+  const activeRatePct =
+    empSummary.totalEmployees > 0
+      ? Math.round((empSummary.activeEmployees / empSummary.totalEmployees) * 100)
+      : 0;
+  const activeDeptCount = deptCounts.filter((d) => d.active).length;
+  const activeDeptPct =
+    deptCounts.length > 0 ? Math.round((activeDeptCount / deptCounts.length) * 100) : 0;
+
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#0f172a' : '#ffffff',
+    borderColor: isDark ? '#1e293b' : '#e2e8f0',
+    color: isDark ? '#f8fafc' : '#0f172a',
+    borderRadius: '0.75rem',
+    fontSize: '12px',
+    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.15)',
+  };
 
   const pendingNotifications = privilegedData!.recentLeaves
     .filter((l) => l.status === 'PENDING')
@@ -240,15 +267,36 @@ export function OverviewPage() {
             Executive Workforce Overview
           </h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Live metrics queried from your Spring Boot API and MySQL database.
+            Real-time headcount, department breakdown, and leave activity from MySQL.
           </p>
         </div>
 
         {/* 9. Quick Actions */}
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(Number(e.target.value))}
+            aria-label="Dashboard year filter"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
+              <option key={y} value={y}>
+                FY {y}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            title="Refresh metrics"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
           <Link
             to="/employees?action=new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 hover:bg-indigo-700"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Employee
@@ -278,6 +326,9 @@ export function OverviewPage() {
           title="Total Employees"
           value={empSummary.totalEmployees}
           subtitle={`${empSummary.inactiveEmployees} inactive / exited`}
+          badgeText={empSummary.totalEmployees > 0 ? `+${totalHiresInYear} in ${selectedYear}` : undefined}
+          badgeClass="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
+          progressPercent={empSummary.totalEmployees > 0 ? 100 : 0}
           icon={<Users className="h-5 w-5" />}
           accentClass="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400"
         />
@@ -285,13 +336,21 @@ export function OverviewPage() {
           title="Active Employees"
           value={empSummary.activeEmployees}
           subtitle={`${empSummary.onLeaveEmployees} currently on leave`}
+          badgeText={`${activeRatePct}% active`}
+          badgeClass="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+          progressPercent={activeRatePct}
+          progressBarClass="bg-emerald-500"
           icon={<UserCheck className="h-5 w-5" />}
           accentClass="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
         />
         <StatCard
           title="Departments"
           value={deptCounts.length}
-          subtitle={`${deptCounts.filter((d) => d.active).length} active organizational units`}
+          subtitle={`${activeDeptCount} active organizational units`}
+          badgeText={`${activeDeptPct}% operational`}
+          badgeClass="bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300"
+          progressPercent={activeDeptPct}
+          progressBarClass="bg-sky-500"
           icon={<Building2 className="h-5 w-5" />}
           accentClass="bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400"
         />
@@ -299,6 +358,14 @@ export function OverviewPage() {
           title="Pending Leave Requests"
           value={leaveSummary.pendingRequests}
           subtitle={`${leaveSummary.approvedRequests} approved · ${leaveSummary.rejectedRequests} rejected`}
+          badgeText={`${leaveSummary.totalRequests} total`}
+          badgeClass="bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
+          progressPercent={
+            leaveSummary.totalRequests > 0
+              ? Math.round((leaveSummary.pendingRequests / leaveSummary.totalRequests) * 100)
+              : 0
+          }
+          progressBarClass="bg-amber-500"
           icon={<CalendarClock className="h-5 w-5" />}
           accentClass="bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
         />
@@ -306,42 +373,41 @@ export function OverviewPage() {
 
       {/* 5-6. Charts Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                Employee Growth ({currentYear})
+                Employee Growth ({selectedYear})
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Cumulative headcount based on employee joining dates
               </p>
             </div>
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+              {totalHiresInYear} new hires
+            </span>
           </div>
-          <div className="h-64 w-full">
+          <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={growthChartData}>
+              <AreaChart data={growthChartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="growthFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '0.75rem',
-                    borderColor: '#e2e8f0',
-                    fontSize: '12px',
-                  }}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e293b' : '#e2e8f0'} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Area
                   type="monotone"
                   dataKey="cumulative"
                   name="Total Headcount"
-                  stroke="#4f46e5"
+                  stroke="#6366f1"
                   strokeWidth={2.5}
+                  dot={{ r: 2.5, fill: '#6366f1', strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: '#818cf8' }}
                   fill="url(#growthFill)"
                   isAnimationActive={false}
                 />
@@ -350,8 +416,8 @@ export function OverviewPage() {
           </div>
         </div>
 
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 Department Distribution
@@ -360,6 +426,16 @@ export function OverviewPage() {
                 Total vs active employees per department
               </p>
             </div>
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" />
+                Total
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+                Active
+              </span>
+            </div>
           </div>
           {deptChartData.length === 0 ? (
             <EmptyState
@@ -367,21 +443,18 @@ export function OverviewPage() {
               description="Create a department to visualize workforce distribution."
             />
           ) : (
-            <div className="h-64 w-full">
+            <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deptChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                <BarChart data={deptChartData} barGap={6} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e293b' : '#e2e8f0'} vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    contentStyle={{
-                      borderRadius: '0.75rem',
-                      borderColor: '#e2e8f0',
-                      fontSize: '12px',
-                    }}
+                    contentStyle={tooltipStyle}
+                    cursor={{ fill: isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(99, 102, 241, 0.06)' }}
                   />
-                  <Bar dataKey="total" name="Total Employees" fill="#6366f1" radius={[6, 6, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="active" name="Active Employees" fill="#10b981" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="total" name="Total Employees" fill="#6366f1" maxBarSize={42} radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="active" name="Active Employees" fill="#10b981" maxBarSize={42} radius={[6, 6, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -390,9 +463,9 @@ export function OverviewPage() {
       </div>
 
       {/* 7, 8, 10. Recent Activities, Recent Leave Requests, Recent Notifications */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-12">
         {/* 7. Recent Employee Activities */}
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
@@ -406,29 +479,32 @@ export function OverviewPage() {
             </Link>
           </div>
           {isAdmin && privilegedData!.recentAuditLogs.length > 0 ? (
-            <div className="space-y-3">
+            <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
               {privilegedData!.recentAuditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/50"
+                  className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 dark:border-slate-800/80 dark:bg-slate-950/50"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                      {log.action.replace(/_/g, ' ')}
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      {formatDateTime(log.createdAt)}
-                    </span>
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-500" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                        {log.action.replace(/_/g, ' ')}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-slate-400">
+                        {formatDateTime(log.createdAt)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-300">
+                      {log.details || `${log.targetType} #${log.targetId}`}
+                    </p>
+                    <p className="text-[11px] text-slate-400">by {log.actorEmail}</p>
                   </div>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    {log.details || `${log.targetType} #${log.targetId}`}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">by {log.actorEmail}</p>
                 </div>
               ))}
             </div>
           ) : privilegedData!.recentEmployees.length > 0 ? (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto pr-1 dark:divide-slate-800">
               {privilegedData!.recentEmployees.map((emp) => (
                 <div key={emp.employeeId} className="flex items-center justify-between py-2.5">
                   <div>
@@ -452,7 +528,7 @@ export function OverviewPage() {
         </div>
 
         {/* 8. Recent Leave Requests */}
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:col-span-4">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-base font-semibold">Recent Leave Requests</h3>
             <Link
@@ -465,16 +541,21 @@ export function OverviewPage() {
           {privilegedData!.recentLeaves.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">No leave requests recorded.</p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto pr-1 dark:divide-slate-800">
               {privilegedData!.recentLeaves.map((lr) => (
                 <div key={lr.leaveRequestId} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                      {lr.employeeName}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {lr.leaveType} · {lr.numberOfDays}d ({formatDate(lr.startDate)})
-                    </p>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      {lr.employeeName.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                        {lr.employeeName}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {lr.leaveType} · {lr.numberOfDays}d ({formatDate(lr.startDate)})
+                      </p>
+                    </div>
                   </div>
                   <StatusBadge status={lr.status} />
                 </div>
@@ -483,43 +564,76 @@ export function OverviewPage() {
           )}
         </div>
 
-        {/* 10. Recent Notifications */}
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-amber-500" />
-              <h3 className="text-base font-semibold">Recent Notifications</h3>
+        {/* 10. Recent Notifications & Leave Breakdown */}
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:col-span-3">
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-amber-500" />
+                <h3 className="text-base font-semibold">Recent Notifications</h3>
+              </div>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                {leaveSummary.pendingRequests} pending
+              </span>
             </div>
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-              {leaveSummary.pendingRequests} pending
-            </span>
+            {pendingNotifications.length === 0 ? (
+              <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>All leave requests reviewed</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                  No pending approvals right now.
+                </p>
+              </div>
+            ) : (
+              <div className="max-h-52 space-y-2.5 overflow-y-auto pr-1">
+                {pendingNotifications.map((item) => (
+                  <Link
+                    key={item.leaveRequestId}
+                    to="/leaves?tab=pending"
+                    className="block rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 transition-colors hover:bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/20 dark:hover:bg-amber-950/40"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                        {item.employeeName}
+                      </span>
+                      <StatusBadge status={item.status} />
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                      Requested {item.numberOfDays}d {item.leaveType} ({formatDate(item.startDate)})
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
-          {pendingNotifications.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              All leave requests are reviewed. No pending approvals right now.
+
+          <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Leave Summary Breakdown
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-950/60">
+                <p className="text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {leaveSummary.approvedRequests}
+                </p>
+                <p className="text-[10px] font-medium text-slate-500">Approved</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-950/60">
+                <p className="text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                  {leaveSummary.rejectedRequests}
+                </p>
+                <p className="text-[10px] font-medium text-slate-500">Rejected</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-950/60">
+                <p className="text-sm font-bold tabular-nums text-slate-600 dark:text-slate-300">
+                  {leaveSummary.cancelledRequests}
+                </p>
+                <p className="text-[10px] font-medium text-slate-500">Cancelled</p>
+              </div>
             </div>
-          ) : (
-            <div className="space-y-3">
-              {pendingNotifications.map((item) => (
-                <Link
-                  key={item.leaveRequestId}
-                  to="/leaves?tab=pending"
-                  className="block rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 transition-colors hover:bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/20 dark:hover:bg-amber-950/40"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                      {item.employeeName}
-                    </span>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                    Requested {item.numberOfDays} day(s) of {item.leaveType} leave starting{' '}
-                    {formatDate(item.startDate)}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </div>
