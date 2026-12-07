@@ -173,6 +173,23 @@ class EmployeeServiceTest {
         verify(refreshTokenService).revokeAllForUser(50L);
     }
 
+    @Test
+    void hrCannotDeactivateEmployeeLinkedToAdminAccount() {
+        User adminLinkedUser = buildUser(10L, "admin@ems.local", RoleName.ROLE_ADMIN);
+        Employee employee = new Employee();
+        employee.setId(6L);
+        employee.setDepartment(engineeringDept);
+        employee.setUser(adminLinkedUser);
+        employee.setEmploymentStatus(EmploymentStatus.ACTIVE);
+
+        when(employeeRepository.findWithDetailsById(6L)).thenReturn(Optional.of(employee));
+
+        assertThatThrownBy(() -> employeeService.deactivateEmployee(6L, 20L, false))
+                .isInstanceOf(ForbiddenOperationException.class);
+        assertThat(employee.getEmploymentStatus()).isEqualTo(EmploymentStatus.ACTIVE);
+        assertThat(adminLinkedUser.isActive()).isTrue();
+    }
+
     private User buildUser(Long id, String email, RoleName roleName) {
         User user = new User();
         user.setId(id);

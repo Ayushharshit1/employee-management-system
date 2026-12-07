@@ -6,6 +6,9 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminEmail", "value": "admin@ems.local" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "hrPassword", "value": "" },
     { "key": "accessToken", "value": "" },
     { "key": "refreshToken", "value": "" }
   ],
@@ -28,7 +31,7 @@
             "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@ems.local\",\n  \"password\": \"ChangeMeAdmin123!\"\n}"
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
             }
           }
         },
@@ -72,7 +75,7 @@
             "url": "{{baseUrl}}/api/v1/users",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"hr@ems.local\",\n  \"password\": \"HrPassword123!\",\n  \"roles\": [\"ROLE_HR\"],\n  \"active\": true\n}"
+              "raw": "{\n  \"email\": \"hr@ems.local\",\n  \"password\": \"{{hrPassword}}\",\n  \"roles\": [\"ROLE_HR\"],\n  \"active\": true\n}"
             }
           }
         },

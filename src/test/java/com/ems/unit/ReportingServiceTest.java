@@ -154,4 +154,24 @@ class ReportingServiceTest {
         assertThat(growth.months().get(3).cumulativeEmployees()).isEqualTo(6L);
         assertThat(growth.months().get(11).cumulativeEmployees()).isEqualTo(6L);
     }
+
+    @Test
+    void handlesEmptyDatasetsCleanly() {
+        when(employeeRepository.countEmployeesByStatus()).thenReturn(List.of());
+        when(employeeRepository.countEmployeesByDepartment()).thenReturn(List.of());
+        when(leaveRequestRepository.countLeaveRequestsByStatus()).thenReturn(List.of());
+        when(employeeRepository.countEmployeesJoinedBeforeYear(2026)).thenReturn(0L);
+        when(employeeRepository.countNewHiresByMonthInYear(2026)).thenReturn(List.of());
+
+        EmployeeSummaryReport empSummary = reportingService.getEmployeeSummary();
+        LeaveSummaryReport leaveSummary = reportingService.getLeaveSummary();
+        List<DepartmentEmployeeCountDto> deptCounts = reportingService.getEmployeeCountsByDepartment();
+        MonthlyEmployeeGrowthReport growth = reportingService.getMonthlyEmployeeGrowth(2026);
+
+        assertThat(empSummary.totalEmployees()).isZero();
+        assertThat(leaveSummary.totalRequests()).isZero();
+        assertThat(deptCounts).isEmpty();
+        assertThat(growth.months()).hasSize(12);
+        assertThat(growth.months()).allMatch(m -> m.newHires() == 0L && m.cumulativeEmployees() == 0L);
+    }
 }

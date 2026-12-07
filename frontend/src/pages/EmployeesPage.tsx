@@ -44,10 +44,10 @@ export function EmployeesPage() {
     try {
       const res = await departmentsApi.list({ size: 100 });
       setDepartments(res.content);
-    } catch {
-      // Handled gracefully if departments fail to load
+    } catch (err) {
+      showToast('Failed to load departments', 'error', extractApiError(err).message);
     }
-  }, []);
+  }, [showToast]);
 
   const fetchEmployees = useCallback(async () => {
     setLoading(true);

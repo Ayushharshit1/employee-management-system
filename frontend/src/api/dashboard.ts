@@ -61,23 +61,24 @@ export const dashboardApi = {
   },
 
   async fetchEmployeeDashboard(year: number): Promise<EmployeeDashboardData> {
-    try {
-      const [profile, balances, leavesPage] = await Promise.all([
-        employeesApi.getMe(),
-        leavesApi.getMyBalances(year),
-        leavesApi.listMy(0, 6),
-      ]);
-      return {
-        profile,
-        balances,
-        recentLeaves: leavesPage.content,
-      };
-    } catch {
+    const status = await employeesApi.getMyLinkStatus();
+    if (!status.linked) {
       return {
         profile: null,
         balances: [],
         recentLeaves: [],
       };
     }
+
+    const [profile, balances, leavesPage] = await Promise.all([
+      employeesApi.getMe(),
+      leavesApi.getMyBalances(year),
+      leavesApi.listMy(0, 6),
+    ]);
+    return {
+      profile,
+      balances,
+      recentLeaves: leavesPage.content,
+    };
   },
 };

@@ -197,12 +197,21 @@ public class EmployeeService {
 
     @Transactional
     public EmployeeResponse deactivateEmployee(Long id, Long actorUserId) {
+        return deactivateEmployee(id, actorUserId, true);
+    }
+
+    @Transactional
+    public EmployeeResponse deactivateEmployee(Long id, Long actorUserId, boolean actorIsAdmin) {
         Employee employee = employeeRepository.findWithDetailsById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
 
         User linkedUser = employee.getUser();
         if (linkedUser != null && linkedUser.getId().equals(actorUserId)) {
             throw new BusinessRuleException("You cannot deactivate your own employee record");
+        }
+        if (linkedUser != null && !actorIsAdmin && linkedUser.getRoles().stream()
+                .anyMatch(role -> role.getName() == RoleName.ROLE_ADMIN)) {
+            throw new ForbiddenOperationException("Only administrators can deactivate an employee linked to an ADMIN account");
         }
 
         employee.setEmploymentStatus(EmploymentStatus.INACTIVE);

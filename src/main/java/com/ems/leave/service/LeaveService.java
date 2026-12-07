@@ -108,7 +108,7 @@ public class LeaveService {
     @Transactional
     public List<LeaveBalanceResponse> getMyLeaveBalances(Long userId, Integer year) {
         Employee employee = getEmployeeByUserIdOrThrow(userId);
-        int targetYear = year != null ? year : LocalDate.now().getYear();
+        int targetYear = resolveAndValidateYear(year);
 
         for (LeaveType paidType : PAID_LEAVE_TYPES) {
             getOrInitializeBalance(employee, paidType, targetYear);
@@ -142,7 +142,7 @@ public class LeaveService {
     public List<LeaveBalanceResponse> getEmployeeLeaveBalances(Long employeeId, Integer year) {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
-        int targetYear = year != null ? year : LocalDate.now().getYear();
+        int targetYear = resolveAndValidateYear(year);
 
         for (LeaveType paidType : PAID_LEAVE_TYPES) {
             getOrInitializeBalance(employee, paidType, targetYear);
@@ -331,6 +331,14 @@ public class LeaveService {
     private boolean isOwner(LeaveRequest leaveRequest, Long userId) {
         return leaveRequest.getEmployee().getUser() != null
                 && leaveRequest.getEmployee().getUser().getId().equals(userId);
+    }
+
+    private int resolveAndValidateYear(Integer year) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        if (targetYear < 2000 || targetYear > 2100) {
+            throw new BusinessRuleException("Year must be between 2000 and 2100");
+        }
+        return targetYear;
     }
 
     private String extractComment(LeaveReviewRequest review) {

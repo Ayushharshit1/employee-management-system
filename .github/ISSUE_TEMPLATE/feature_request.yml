@@ -1,0 +1,18 @@
+name: Feature Request
+description: Propose an enhancement to the Enterprise Employee Management System
+labels: [ "enhancement" ]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain the workflow or enterprise requirement this feature solves.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe API, database, RBAC, or UI changes expected.
+    validations:
+      required: true

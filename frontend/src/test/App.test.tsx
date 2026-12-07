@@ -412,4 +412,63 @@ describe('Enterprise EMS Frontend', () => {
     await user.click(screen.getByRole('button', { name: /Close navigation menu/i }));
     expect(screen.queryByRole('button', { name: /Close navigation menu/i })).not.toBeInTheDocument();
   });
+
+  it('renders empty dashboard datasets and surfaces employee dashboard API errors', async () => {
+    setAuthTokens('admin-token', 'admin-refresh');
+    vi.mocked(authApi.me).mockResolvedValue({
+      id: 1,
+      email: 'admin@ems.local',
+      active: true,
+      roles: ['ROLE_ADMIN'],
+    });
+    vi.mocked(dashboardApi.fetchPrivilegedDashboard).mockResolvedValueOnce({
+      employeeSummary: {
+        totalEmployees: 0,
+        activeEmployees: 0,
+        inactiveEmployees: 0,
+        onLeaveEmployees: 0,
+      },
+      departmentCounts: [],
+      leaveSummary: {
+        totalRequests: 0,
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0,
+        cancelledRequests: 0,
+      },
+      employeeGrowth: {
+        year: 2026,
+        months: Array.from({ length: 12 }, (_, i) => ({
+          month: i + 1,
+          newHires: 0,
+          cumulativeEmployees: 0,
+        })),
+      },
+      recentLeaves: [],
+      recentEmployees: [],
+      recentAuditLogs: [],
+    });
+
+    renderWithRoute('/');
+    expect(await screen.findByText(/Executive Workforce Overview/i)).toBeInTheDocument();
+    expect(screen.getByText(/No departments found/i)).toBeInTheDocument();
+    expect(screen.getByText(/No recent activities yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/No leave requests recorded/i)).toBeInTheDocument();
+
+    clearAuthTokens();
+    setAuthTokens('emp-token', 'emp-refresh');
+    vi.mocked(authApi.me).mockResolvedValueOnce({
+      id: 3,
+      email: 'alice.dev@ems.local',
+      active: true,
+      roles: ['ROLE_EMPLOYEE'],
+    });
+    vi.mocked(dashboardApi.fetchEmployeeDashboard).mockRejectedValueOnce(
+      new Error('Service unavailable')
+    );
+
+    renderWithRoute('/');
+    expect(await screen.findByText(/Unable to load dashboard/i)).toBeInTheDocument();
+    expect(screen.getByText(/Service unavailable/i)).toBeInTheDocument();
+  });
 });

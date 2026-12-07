@@ -244,4 +244,12 @@ class LeaveServiceTest {
         assertThat(result.totalElements()).isEqualTo(1);
         assertThat(result.content().getFirst().status()).isEqualTo(LeaveStatus.APPROVED);
     }
+
+    @Test
+    void rejectsOutOfRangeYearForLeaveBalances() {
+        when(employeeRepository.findWithDetailsByUserId(10L)).thenReturn(Optional.of(employee));
+        assertThatThrownBy(() -> leaveService.getMyLeaveBalances(10L, 1999))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("2000 and 2100");
+    }
 }

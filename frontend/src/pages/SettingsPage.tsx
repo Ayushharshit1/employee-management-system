@@ -67,15 +67,21 @@ export function SettingsPage() {
             </div>
             <div>
               <dt className="text-xs text-slate-500">Swagger / OpenAPI UI</dt>
-              <dd>
-                <a
-                  href={swaggerUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-mono text-xs text-indigo-600 hover:underline dark:text-indigo-400"
-                >
-                  {swaggerUrl}
-                </a>
+              <dd className="mt-0.5 space-y-1">
+                {API_BASE_URL.startsWith('/') ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Disabled in production mode (<code className="font-mono">SWAGGER_ENABLED=false</code>). Available in <code className="font-mono">dev</code> profile at <code className="font-mono">/swagger-ui.html</code>.
+                  </p>
+                ) : (
+                  <a
+                    href={swaggerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    {swaggerUrl}
+                  </a>
+                )}
               </dd>
             </div>
           </dl>

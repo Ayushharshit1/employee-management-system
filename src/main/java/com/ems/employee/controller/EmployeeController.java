@@ -134,9 +134,10 @@ public class EmployeeController {
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
+        boolean isAdmin = principal.hasRole("ROLE_ADMIN");
         return ResponseEntity.ok(ApiResponse.ok(
                 "Employee deactivated successfully",
-                employeeService.deactivateEmployee(id, principal.getUserId())
+                employeeService.deactivateEmployee(id, principal.getUserId(), isAdmin)
         ));
     }
 }

@@ -19,7 +19,7 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "admin@ems.local",
-    "password": "ChangeMeAdmin123!"
+    "password": "<BOOTSTRAP_ADMIN_PASSWORD>"
   }'
 ```
 
@@ -51,7 +51,7 @@ curl -X POST http://localhost:8080/api/v1/users \
   -H "Content-Type: application/json" \
   -d '{
     "email": "hr@ems.local",
-    "password": "HrPassword123!",
+    "password": "<HR_USER_PASSWORD>",
     "roles": ["ROLE_HR"],
     "active": true
   }'

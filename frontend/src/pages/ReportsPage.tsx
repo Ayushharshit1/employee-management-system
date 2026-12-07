@@ -10,7 +10,7 @@ import {
   LineChart,
   Line,
 } from 'recharts';
-import { Users, UserCheck, UserMinus, CalendarCheck } from 'lucide-react';
+import { Users, UserCheck, UserMinus, CalendarCheck, AlertCircle } from 'lucide-react';
 import { reportsApi } from '../api/reports';
 import { extractApiError } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -63,7 +63,26 @@ export function ReportsPage() {
   }, [loadReports]);
 
   if (loading) return <LoadingSpinner label="Generating HR analytics..." />;
-  if (error) return <div className="text-sm text-rose-600">{error}</div>;
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+        <div className="flex items-center gap-3">
+          <AlertCircle className="h-5 w-5 shrink-0" />
+          <div>
+            <h2 className="text-sm font-semibold">Unable to load reports</h2>
+            <p className="mt-1 text-sm opacity-90">{error}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={loadReports}
+          className="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const monthlyLeaveData = Array.from({ length: 12 }, (_, idx) => {
     const m = idx + 1;
@@ -141,7 +160,7 @@ export function ReportsPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h3 className="mb-4 text-base font-semibold">Monthly Leave Requests ({year})</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -158,7 +177,7 @@ export function ReportsPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h3 className="mb-4 text-base font-semibold">Headcount Growth ({year})</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">

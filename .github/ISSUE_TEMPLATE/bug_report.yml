@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report an unexpected defect in the backend API, frontend dashboard, or Docker stack
+labels: [ "bug" ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** paste `.env` contents, database passwords, JWT secrets, or authentication tokens in this issue.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Navigate to...
+        2. Submit...
+        3. Observe...
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Runtime environment
+      options:
+        - Docker Compose (http://localhost:3000)
+        - Local Dev (http://localhost:5173 + http://localhost:8080)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted error output or browser console errors
+      description: Ensure any tokens, emails, or credentials are removed before submitting.
