@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Enterprise Employee Management System API",
+    "description": "Postman collection for Phase 1-13 REST endpoints (/api/v1/*)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@ems.local\",\n  \"password\": \"ChangeMeAdmin123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (ADMIN)",
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hr@ems.local\",\n  \"password\": \"HrPassword123!\",\n  \"roles\": [\"ROLE_HR\"],\n  \"active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/users?page=0&size=20"
+          }
+        },
+        {
+          "name": "Update User Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/users/2/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Departments",
+      "item": [
+        {
+          "name": "Create Department (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/departments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentName\": \"Engineering\",\n  \"departmentCode\": \"ENG\",\n  \"description\": \"Software engineering\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/departments?activeOnly=true&page=0&size=20"
+          }
+        },
+        {
+          "name": "Assign Employee to Department (ADMIN/HR)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/departments/1/employees/1"
+          }
+        },
+        {
+          "name": "Deactivate Department (ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/departments/1/deactivate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Create Employee (ADMIN/HR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/employees",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeCode\": \"EMP-1001\",\n  \"firstName\": \"Aarav\",\n  \"lastName\": \"Patel\",\n  \"email\": \"aarav@ems.local\",\n  \"phone\": \"+1-555-0101\",\n  \"dateOfBirth\": \"1997-04-12\",\n  \"dateOfJoining\": \"2025-01-15\",\n  \"designation\": \"Backend Engineer\",\n  \"departmentId\": 1,\n  \"employmentStatus\": \"ACTIVE\",\n  \"address\": \"Austin, TX\",\n  \"userId\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Search & Filter Employees (ADMIN/HR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/employees?search=aarav&departmentId=1&status=ACTIVE&page=0&size=10"
+          }
+        },
+        {
+          "name": "Get Own Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/employees/me"
+          }
+        },
+        {
+          "name": "Update Own Contact Info",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/employees/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+1-555-0199\",\n  \"address\": \"456 Oak Ave\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Deactivate Employee (ADMIN/HR)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/employees/1/deactivate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leaves",
+      "item": [
+        {
+          "name": "Apply Leave",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/leaves",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leaveType\": \"CASUAL\",\n  \"startDate\": \"2027-02-10\",\n  \"endDate\": \"2027-02-12\",\n  \"reason\": \"Family trip\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My Leave History",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/leaves/my?page=0&size=20"
+          }
+        },
+        {
+          "name": "My Leave Balances",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/leaves/my/balances?year=2027"
+          }
+        },
+        {
+          "name": "Pending Leaves (ADMIN/HR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/leaves/pending?page=0&size=20"
+          }
+        },
+        {
+          "name": "Approve Leave (ADMIN/HR)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/leaves/1/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Approved\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject Leave (ADMIN/HR)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/leaves/1/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Coverage conflict\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Own Pending Leave",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/leaves/1/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Employee Summary (ADMIN/HR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/reports/employees/summary"
+          }
+        },
+        {
+          "name": "Employees by Department (ADMIN/HR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/reports/employees/by-department"
+          }
+        },
+        {
+          "name": "Leave Summary (ADMIN/HR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/reports/leaves/summary"
+          }
+        },
+        {
+          "name": "Monthly Leave Stats (ADMIN/HR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/reports/leaves/monthly?year=2027"
+          }
+        },
+        {
+          "name": "Employee Leave History Report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/reports/employees/1/leaves?page=0&size=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit Logs (ADMIN)",
+      "item": [
+        {
+          "name": "List Audit Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/audit-logs?page=0&size=25"
+          }
+        }
+      ]
+    }
+  ]
+}

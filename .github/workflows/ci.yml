@@ -1,0 +1,52 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test-docker:
+    name: Build, Test & Docker Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 2. Set up Java 21 and Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: 3. Compile application and test sources
+        run: mvn -B clean test-compile
+
+      - name: 4. Run unit tests
+        run: mvn -B test -Dtest="com.ems.unit.*"
+
+      - name: 5. Run integration tests (Testcontainers MySQL 8)
+        run: mvn -B test -Dtest="com.ems.integration.*"
+
+      - name: 6. Build application JAR artifact
+        run: mvn -B package -DskipTests
+
+      - name: 7. Upload Surefire test reports on failure or completion
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-test-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: 8. Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ems-jar
+          path: target/*.jar
+
+      - name: 9. Build Docker image
+        run: docker build -t employee-management-system:${{ github.sha }} .
