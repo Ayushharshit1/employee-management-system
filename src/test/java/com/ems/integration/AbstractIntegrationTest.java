@@ -1,5 +1,7 @@
 package com.ems.integration;
 
+import com.ems.accessrequest.repository.AccessRequestRepository;
+import com.ems.accessrequest.repository.UserInvitationRepository;
 import com.ems.audit.repository.AuditLogRepository;
 import com.ems.auth.dto.LoginRequest;
 import com.ems.auth.repository.RefreshTokenRepository;
@@ -56,6 +58,12 @@ public abstract class AbstractIntegrationTest {
     protected ObjectMapper objectMapper;
 
     @Autowired
+    protected AccessRequestRepository accessRequestRepository;
+
+    @Autowired
+    protected UserInvitationRepository userInvitationRepository;
+
+    @Autowired
     protected AuditLogRepository auditLogRepository;
 
     @Autowired
@@ -89,6 +97,8 @@ public abstract class AbstractIntegrationTest {
 
     protected void resetDatabase() {
         auditLogRepository.deleteAll();
+        userInvitationRepository.deleteAll();
+        accessRequestRepository.deleteAll();
         leaveRequestRepository.deleteAll();
         leaveBalanceRepository.deleteAll();
         employeeRepository.deleteAll();

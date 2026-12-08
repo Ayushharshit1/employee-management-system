@@ -151,6 +151,15 @@ curl -i http://localhost:3000/actuator/health
 | `DEV_SEED_ENABLED` | Enable dev-only sample seed data when DB is empty | `false` |
 | `DEV_SEED_USER_PASSWORD` | Password for dev sample HR/Employee login accounts | — |
 | `SWAGGER_ENABLED` | Enable Swagger UI in `prod` profile (`false` in real prod) | `false` |
+| `PUBLIC_ACCESS_REQUEST_MAX_PER_MINUTE` | Sliding-window rate limit for public access requests & invitations | `10` |
+| `TRUST_FORWARDED_HEADERS` | Trust `X-Forwarded-For` / `X-Real-IP` only from trusted proxies | `false` |
+| `TRUSTED_PROXY_PREFIXES` | Comma-separated trusted proxy IP prefixes | `127.0.0.1,::1,0:0:0:0:0:0:0:1` |
+| `NOTIFICATION_LOGIN_ENABLED` | Emit async login alert notifications on user sign-in | `true` |
+| `NOTIFICATION_ADMIN_EMAIL` | Admin recipient for login alerts & new access requests | `BOOTSTRAP_ADMIN_EMAIL` |
+| `NOTIFICATION_FROM_EMAIL` | Sender address for outbound SMTP notifications | `noreply@ems.local` |
+| `APP_PUBLIC_URL` | Public frontend base URL used in invitation links | `http://localhost:3000` |
+| `INVITATION_EXPIRATION_HOURS` | Single-use invitation lifetime in hours | `24` |
+| `MAIL_HOST` | Optional SMTP host (empty falls back to structured log notifications) | `""` |
 
 ## Testing
 Unit tests use JUnit 5 and Mockito (`com.ems.unit.*`). Integration tests use MockMvc and a shared Testcontainers MySQL 8 instance (`com.ems.integration.*`). Frontend tests use Vitest and React Testing Library (`frontend/src/test/*`).

@@ -11,6 +11,7 @@ import com.ems.auth.service.RefreshTokenService;
 import com.ems.config.AppProperties;
 import com.ems.enums.RoleName;
 import com.ems.exception.BusinessRuleException;
+import com.ems.notification.service.LoginNotificationService;
 import com.ems.security.JwtService;
 import com.ems.user.entity.Role;
 import com.ems.user.entity.User;
@@ -54,6 +55,9 @@ class AuthServiceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock
+    private LoginNotificationService loginNotificationService;
+
     private AuthService authService;
 
     private PasswordEncoder passwordEncoder;
@@ -73,7 +77,8 @@ class AuthServiceTest {
                 new UserMapper(),
                 appProperties,
                 auditService,
-                passwordEncoder
+                passwordEncoder,
+                loginNotificationService
         );
 
         activeUser = new User();
@@ -158,5 +163,28 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.changePassword(1L, new ChangePasswordRequest("OldPass123!", "OldPass123!")))
                 .isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void failedLoginRecordsAuditInNewTransactionWithoutIssuingTokens() {
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        assertThatThrownBy(() -> authService.login(
+                new LoginRequest("  Intruder@Example.com ", "wrongpass"),
+                "198.51.100.44",
+                "JUnit-Browser"
+        )).isInstanceOf(BadCredentialsException.class);
+
+        verify(auditService).recordInNewTransaction(
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("intruder@example.com"),
+                org.mockito.ArgumentMatchers.eq(com.ems.enums.AuditAction.USER_LOGIN_FAILURE),
+                org.mockito.ArgumentMatchers.eq("USER"),
+                org.mockito.ArgumentMatchers.eq("intruder@example.com"),
+                org.mockito.ArgumentMatchers.contains("Invalid credentials"),
+                org.mockito.ArgumentMatchers.contains("198.51.100.44")
+        );
+        verify(loginNotificationService, org.mockito.Mockito.never()).notifyLoginSuccess(any());
     }
 }

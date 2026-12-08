@@ -82,7 +82,8 @@ Place both the frontend Nginx container and Spring Boot backend behind an HTTPS 
 1. **Remove bootstrap password after first startup**:
    - Once the initial `ROLE_ADMIN` account is created on the first boot, remove `BOOTSTRAP_ADMIN_PASSWORD` (and `BOOTSTRAP_ADMIN_EMAIL`) from your cloud environment variables and log in to create individual admin/HR accounts.
 2. **Verify Logs**:
-   - Confirm Flyway logs `Successfully applied 2 migrations` and `Started EmsApplication` with zero stack traces.
+   - Confirm Flyway logs `Successfully applied 3 migrations` (or schema up-to-date through `V3`) and `Started EmsApplication` with zero stack traces.
+   - Optional notifications & onboarding: set `APP_PUBLIC_URL`, `NOTIFICATION_ADMIN_EMAIL`, `TRUST_FORWARDED_HEADERS=true` (when behind Railway/Render proxy), and `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` if SMTP email alerts are desired.
 3. **Smoke-Test Production Endpoints** (replace `<PROD_URL>` with your HTTPS domain):
    ```bash
    # 1. Health check (expect {"status":"UP"})
