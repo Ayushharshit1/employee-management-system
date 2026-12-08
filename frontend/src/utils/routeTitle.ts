@@ -3,12 +3,17 @@ export const PROJECT_NAME = 'Enterprise EMS';
 const ROUTE_TITLES: Record<string, string> = {
   '/': 'Overview',
   '/login': 'Sign In',
+  '/request-access': 'Request Access',
+  '/accept-invitation': 'Activate Account',
   '/employees': 'Employees',
   '/departments': 'Departments',
   '/leaves': 'Leave Management',
   '/reports': 'Reports',
   '/audit-logs': 'Audit Logs',
   '/users': 'User Management',
+  '/access-requests': 'Access Requests',
+  '/login-activity': 'Login Activity',
+  '/user-activity': 'User Activity',
   '/settings': 'Settings',
   '/profile': 'Profile',
 };
@@ -24,6 +29,9 @@ export function getRouteTitle(pathname: string): string {
   }
   if (normalized.startsWith('/departments/')) {
     return 'Department Details';
+  }
+  if (normalized.startsWith('/users/')) {
+    return 'User Activity Detail';
   }
   return 'Workspace';
 }

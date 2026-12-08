@@ -24,9 +24,18 @@ import { formatDateTime } from '../utils/format';
 const AUDIT_ACTIONS = [
   'USER_CREATED',
   'USER_UPDATED',
+  'USER_ACTIVATED',
+  'USER_DEACTIVATED',
   'USER_STATUS_CHANGED',
+  'USER_LOGIN_SUCCESS',
+  'USER_LOGIN_FAILURE',
   'USER_LOGIN',
   'USER_LOGOUT',
+  'ACCESS_REQUEST_SUBMITTED',
+  'ACCESS_REQUEST_APPROVED',
+  'ACCESS_REQUEST_REJECTED',
+  'INVITATION_SENT',
+  'INVITATION_ACCEPTED',
   'EMPLOYEE_CREATED',
   'EMPLOYEE_UPDATED',
   'EMPLOYEE_DEACTIVATED',
@@ -52,8 +61,21 @@ const DOMAIN_FILTERS: Array<{ id: AuditDomain; label: string }> = [
 ];
 
 function getDomain(actionName: string): AuditDomain {
-  if (actionName === 'USER_LOGIN' || actionName === 'USER_LOGOUT') return 'AUTH';
-  if (actionName.startsWith('USER_')) return 'ACCESS';
+  if (
+    actionName === 'USER_LOGIN' ||
+    actionName === 'USER_LOGIN_SUCCESS' ||
+    actionName === 'USER_LOGIN_FAILURE' ||
+    actionName === 'USER_LOGOUT'
+  ) {
+    return 'AUTH';
+  }
+  if (
+    actionName.startsWith('USER_') ||
+    actionName.startsWith('ACCESS_REQUEST_') ||
+    actionName.startsWith('INVITATION_')
+  ) {
+    return 'ACCESS';
+  }
   if (actionName === 'EMPLOYEE_ASSIGNED_TO_DEPARTMENT' || actionName.startsWith('DEPARTMENT_')) {
     return 'DEPARTMENT';
   }
@@ -63,13 +85,25 @@ function getDomain(actionName: string): AuditDomain {
 }
 
 function getActionBadgeStyle(actionName: string): { pill: string; dot: string } {
-  if (actionName === 'USER_LOGIN' || actionName === 'USER_LOGOUT') {
+  if (actionName === 'USER_LOGIN_FAILURE' || actionName === 'ACCESS_REQUEST_REJECTED') {
+    return {
+      pill: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300',
+      dot: 'bg-rose-500',
+    };
+  }
+  if (actionName === 'USER_LOGIN' || actionName === 'USER_LOGIN_SUCCESS' || actionName === 'USER_LOGOUT') {
     return {
       pill: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/60 dark:text-sky-300',
       dot: 'bg-sky-500',
     };
   }
-  if (actionName.endsWith('_CREATED') || actionName === 'LEAVE_APPROVED') {
+  if (
+    actionName.endsWith('_CREATED') ||
+    actionName === 'LEAVE_APPROVED' ||
+    actionName === 'USER_ACTIVATED' ||
+    actionName === 'ACCESS_REQUEST_APPROVED' ||
+    actionName === 'INVITATION_ACCEPTED'
+  ) {
     return {
       pill: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300',
       dot: 'bg-emerald-500',

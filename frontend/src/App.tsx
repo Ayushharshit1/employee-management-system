@@ -18,6 +18,24 @@ const LeavesPage = lazy(() => import('./pages/LeavesPage').then((m) => ({ defaul
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })));
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
+const RequestAccessPage = lazy(() =>
+  import('./pages/RequestAccessPage').then((m) => ({ default: m.RequestAccessPage }))
+);
+const AcceptInvitationPage = lazy(() =>
+  import('./pages/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage }))
+);
+const AdminAccessRequestsPage = lazy(() =>
+  import('./pages/AdminAccessRequestsPage').then((m) => ({ default: m.AdminAccessRequestsPage }))
+);
+const AdminLoginActivityPage = lazy(() =>
+  import('./pages/AdminLoginActivityPage').then((m) => ({ default: m.AdminLoginActivityPage }))
+);
+const AdminUserActivityPage = lazy(() =>
+  import('./pages/AdminUserActivityPage').then((m) => ({ default: m.AdminUserActivityPage }))
+);
+const AdminUserDetailPage = lazy(() =>
+  import('./pages/AdminUserDetailPage').then((m) => ({ default: m.AdminUserDetailPage }))
+);
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
@@ -32,6 +50,8 @@ export function AppRoutes() {
     <Suspense fallback={<LoadingSpinner label="Loading module..." />}>
       <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/request-access" element={<RequestAccessPage />} />
+      <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
       <Route
         element={
           <ProtectedRoute>
@@ -80,6 +100,38 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
               <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users/:id"
+          element={
+            <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+              <AdminUserDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/access-requests"
+          element={
+            <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+              <AdminAccessRequestsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/login-activity"
+          element={
+            <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+              <AdminLoginActivityPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/user-activity"
+          element={
+            <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+              <AdminUserActivityPage />
             </ProtectedRoute>
           }
         />

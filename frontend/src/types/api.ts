@@ -1,5 +1,7 @@
 export type RoleName = 'ROLE_ADMIN' | 'ROLE_HR' | 'ROLE_EMPLOYEE';
 
+export type AccessRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export type EmploymentStatus = 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'RESIGNED' | 'TERMINATED';
 
 export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
@@ -51,6 +53,7 @@ export interface UserResponse {
   email: string;
   active: boolean;
   roles: RoleName[];
+  lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -172,5 +175,57 @@ export interface AuditLogResponse {
   targetType: string;
   targetId: string;
   details: string | null;
+  metadata?: string | null;
+  correlationId?: string | null;
   createdAt: string;
+}
+
+export interface PublicAccessRequestAck {
+  referenceStatus: string;
+  message: string;
+}
+
+export interface AccessRequestResponse {
+  id: number;
+  fullName: string;
+  email: string;
+  organization: string | null;
+  reason: string;
+  status: AccessRequestStatus;
+  assignedRole: RoleName | null;
+  reviewedBy: number | null;
+  reviewerEmail: string | null;
+  reviewerNotes: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApproveAccessRequestResponse {
+  request: AccessRequestResponse;
+  provisionedUserId: number;
+  invitationLink: string;
+  invitationExpiresAt: string;
+}
+
+export interface InvitationValidationResponse {
+  valid: boolean;
+  status: 'VALID' | 'INVALID' | 'EXPIRED' | 'USED';
+  maskedEmail: string | null;
+  expiresAt: string | null;
+  message: string;
+}
+
+export interface MonitoringSummaryResponse {
+  totalUsers: number;
+  activeUsers: number;
+  deactivatedUsers: number;
+  pendingAccessRequests: number;
+  recentSuccessfulLogins24h: number;
+  recentFailedLogins24h: number;
+}
+
+export interface AdminUserActivityDetailResponse {
+  user: UserResponse;
+  recentActivity: AuditLogResponse[];
 }
