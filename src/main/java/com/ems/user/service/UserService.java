@@ -114,7 +114,7 @@ public class UserService {
 
         User saved = userRepository.save(user);
         auditService.recordCurrentActor(
-                AuditAction.USER_STATUS_CHANGED,
+                active ? AuditAction.USER_ACTIVATED : AuditAction.USER_DEACTIVATED,
                 "USER",
                 saved.getId(),
                 "Changed active status to " + saved.isActive()

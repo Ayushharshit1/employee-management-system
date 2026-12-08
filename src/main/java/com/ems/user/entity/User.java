@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -43,6 +44,9 @@ public class User extends BaseEntity {
 
     @Column(name = "token_version", nullable = false)
     private int tokenVersion = 0;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(

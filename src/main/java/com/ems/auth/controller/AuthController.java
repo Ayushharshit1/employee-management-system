@@ -8,8 +8,10 @@ import com.ems.auth.dto.UserSummaryDto;
 import com.ems.auth.service.AuthService;
 import com.ems.common.ApiResponse;
 import com.ems.security.CustomUserDetails;
+import com.ems.security.TrustedProxyClientIpResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,11 +29,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final TrustedProxyClientIpResolver clientIpResolver;
 
     @PostMapping("/login")
     @Operation(summary = "Authenticate user and issue JWT access + refresh tokens")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok("Login successful", authService.login(request)));
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
+        String userAgent = clientIpResolver.resolveUserAgent(httpRequest);
+        return ResponseEntity.ok(ApiResponse.ok("Login successful", authService.login(request, clientIp, userAgent)));
     }
 
     @PostMapping("/refresh")

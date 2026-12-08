@@ -8,6 +8,7 @@ public record UserResponse(
         String email,
         boolean active,
         Set<String> roles,
+        Instant lastLoginAt,
         Instant createdAt,
         Instant updatedAt
 ) {

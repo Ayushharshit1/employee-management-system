@@ -12,6 +12,8 @@ public record AuditLogResponse(
         String targetType,
         String targetId,
         String details,
+        String metadata,
+        String correlationId,
         Instant createdAt
 ) {
 }
