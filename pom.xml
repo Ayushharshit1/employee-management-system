@@ -93,6 +93,12 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Email Notification Provider Abstraction -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Lombok (compile-time boilerplate reduction only) -->
         <dependency>
             <groupId>org.projectlombok</groupId>

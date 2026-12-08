@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Sliding-window per-IP rate limiter for unauthenticated credential and token-refresh endpoints.
+ * Sliding-window per-IP rate limiter for unauthenticated authentication, access-request, and invitation endpoints.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,6 +31,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private final AppProperties appProperties;
     private final ObjectMapper objectMapper;
+    private final TrustedProxyClientIpResolver clientIpResolver;
     private final Map<String, WindowCounter> counters = new ConcurrentHashMap<>();
 
     private static final class WindowCounter {
@@ -44,11 +45,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        if (!HttpMethod.POST.matches(request.getMethod())) {
-            return true;
-        }
-        String uri = request.getRequestURI();
-        return !("/api/v1/auth/login".equals(uri) || "/api/v1/auth/refresh".equals(uri));
+        return resolveRule(request) == null;
     }
 
     @Override
@@ -57,13 +54,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        int maxAttempts = appProperties.getSecurity().getAuthMaxAttemptsPerMinute();
-        if (maxAttempts <= 0) {
+        RateLimitRule rule = resolveRule(request);
+        if (rule == null || rule.maxAttempts() <= 0) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String clientKey = resolveClientKey(request);
+        String clientKey = rule.bucketPrefix() + ":" + clientIpResolver.resolveClientIp(request);
         long now = Instant.now().toEpochMilli();
 
         if (counters.size() > 10_000) {
@@ -80,12 +77,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             current = counter.count.incrementAndGet();
         }
 
-        if (current > maxAttempts) {
+        if (current > rule.maxAttempts()) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader("Retry-After", "60");
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             ErrorResponse body = ErrorResponse.of(
-                    "Too many authentication attempts. Please wait a minute before trying again.",
+                    rule.message(),
                     "RATE_LIMIT_EXCEEDED",
                     request.getRequestURI()
             );
@@ -96,7 +93,30 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private String resolveClientKey(HttpServletRequest request) {
-        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
+    private RateLimitRule resolveRule(HttpServletRequest request) {
+        String method = request.getMethod();
+        String uri = request.getRequestURI();
+
+        if (HttpMethod.POST.matches(method) && ("/api/v1/auth/login".equals(uri) || "/api/v1/auth/refresh".equals(uri))) {
+            return new RateLimitRule(
+                    "auth",
+                    appProperties.getSecurity().getAuthMaxAttemptsPerMinute(),
+                    "Too many authentication attempts. Please wait a minute before trying again."
+            );
+        }
+
+        if ((HttpMethod.POST.matches(method) && ("/api/v1/public/access-requests".equals(uri) || "/api/v1/public/invitations/accept".equals(uri)))
+                || (HttpMethod.GET.matches(method) && "/api/v1/public/invitations/validate".equals(uri))) {
+            return new RateLimitRule(
+                    "public",
+                    appProperties.getSecurity().getPublicAccessRequestMaxPerMinute(),
+                    "Too many requests from this network. Please wait a minute before trying again."
+            );
+        }
+
+        return null;
+    }
+
+    private record RateLimitRule(String bucketPrefix, int maxAttempts, String message) {
     }
 }

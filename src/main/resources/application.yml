@@ -30,6 +30,21 @@ spring:
       pageable:
         max-page-size: 100
 
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -49,6 +64,9 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+  health:
+    mail:
+      enabled: ${MAIL_HEALTH_CHECK_ENABLED:false}
 
 app:
   jwt:
@@ -72,3 +90,13 @@ app:
     user-password: ${DEV_SEED_USER_PASSWORD:}
   security:
     auth-max-attempts-per-minute: ${AUTH_MAX_ATTEMPTS_PER_MINUTE:30}
+    public-access-request-max-per-minute: ${PUBLIC_ACCESS_REQUEST_MAX_PER_MINUTE:10}
+    trust-forwarded-headers: ${TRUST_FORWARDED_HEADERS:false}
+    trusted-proxy-prefixes: ${TRUSTED_PROXY_PREFIXES:127.0.0.1,::1,0:0:0:0:0:0:0:1}
+  notifications:
+    login-enabled: ${NOTIFICATION_LOGIN_ENABLED:true}
+    admin-email: ${NOTIFICATION_ADMIN_EMAIL:${BOOTSTRAP_ADMIN_EMAIL:}}
+    from-email: ${NOTIFICATION_FROM_EMAIL:noreply@ems.local}
+    app-base-url: ${APP_PUBLIC_URL:http://localhost:3000}
+  invitations:
+    expiration-hours: ${INVITATION_EXPIRATION_HOURS:24}

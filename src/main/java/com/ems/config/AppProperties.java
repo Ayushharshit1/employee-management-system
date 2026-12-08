@@ -35,6 +35,10 @@ public class AppProperties {
 
     private Security security = new Security();
 
+    private Notifications notifications = new Notifications();
+
+    private Invitations invitations = new Invitations();
+
     @Getter
     @Setter
     public static class Jwt {
@@ -83,5 +87,24 @@ public class AppProperties {
     @Setter
     public static class Security {
         private int authMaxAttemptsPerMinute = 30;
+        private int publicAccessRequestMaxPerMinute = 10;
+        private boolean trustForwardedHeaders = false;
+        private List<String> trustedProxyPrefixes = new ArrayList<>(List.of("127.0.0.1", "::1", "0:0:0:0:0:0:0:1"));
+    }
+
+    @Getter
+    @Setter
+    public static class Notifications {
+        private boolean loginEnabled = true;
+        private String adminEmail = "";
+        private String fromEmail = "noreply@ems.local";
+        private String appBaseUrl = "http://localhost:3000";
+    }
+
+    @Getter
+    @Setter
+    public static class Invitations {
+        @Positive
+        private long expirationHours = 24L;
     }
 }
