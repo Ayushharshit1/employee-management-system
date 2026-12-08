@@ -1,5 +1,5 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
@@ -8,6 +8,7 @@ import { AppLayout } from './components/AppLayout';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { LoginPage } from './pages/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { formatBrowserTabTitle } from './utils/routeTitle';
 
 const EmployeesPage = lazy(() => import('./pages/EmployeesPage').then((m) => ({ default: m.EmployeesPage })));
 const EmployeeDetailPage = lazy(() => import('./pages/EmployeeDetailPage').then((m) => ({ default: m.EmployeeDetailPage })));
@@ -21,6 +22,12 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ defa
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 export function AppRoutes() {
+  const location = useLocation();
+
+  useEffect(() => {
+    document.title = formatBrowserTabTitle(location.pathname);
+  }, [location.pathname]);
+
   return (
     <Suspense fallback={<LoadingSpinner label="Loading module..." />}>
       <Routes>

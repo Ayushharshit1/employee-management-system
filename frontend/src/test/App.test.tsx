@@ -103,6 +103,7 @@ describe('Enterprise EMS Frontend', () => {
     vi.clearAllMocks();
     clearAuthTokens();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('renders application startup and redirects unauthenticated users to login', async () => {
@@ -470,5 +471,109 @@ describe('Enterprise EMS Frontend', () => {
     renderWithRoute('/');
     expect(await screen.findByText(/Unable to load dashboard/i)).toBeInTheDocument();
     expect(screen.getByText(/Service unavailable/i)).toBeInTheDocument();
+  });
+
+  it('updates browser tab title when navigating sidebar sections', async () => {
+    const user = userEvent.setup();
+    setAuthTokens('admin-token', 'admin-refresh');
+    vi.mocked(authApi.me).mockResolvedValue({
+      id: 1,
+      email: 'admin@ems.local',
+      active: true,
+      roles: ['ROLE_ADMIN'],
+    });
+    vi.mocked(dashboardApi.fetchPrivilegedDashboard).mockResolvedValue({
+      employeeSummary: {
+        totalEmployees: 0,
+        activeEmployees: 0,
+        inactiveEmployees: 0,
+        onLeaveEmployees: 0,
+      },
+      departmentCounts: [],
+      leaveSummary: {
+        totalRequests: 0,
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0,
+        cancelledRequests: 0,
+      },
+      employeeGrowth: { year: 2026, months: [] },
+      recentLeaves: [],
+      recentEmployees: [],
+      recentAuditLogs: [],
+    });
+    vi.mocked(departmentsApi.list).mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0,
+      last: true,
+    });
+
+    renderWithRoute('/');
+    expect(await screen.findByText(/Executive Workforce Overview/i)).toBeInTheDocument();
+    expect(document.title).toBe('Enterprise EMS · Overview');
+
+    await user.click(screen.getByRole('link', { name: /^Departments$/i }));
+    await waitFor(() => {
+      expect(document.title).toBe('Enterprise EMS · Departments');
+    });
+
+    await user.click(screen.getByRole('link', { name: /^Settings$/i }));
+    await waitFor(() => {
+      expect(document.title).toBe('Enterprise EMS · Settings');
+    });
+  });
+
+  it('toggles desktop sidebar collapsed and expanded states and persists preference', async () => {
+    const user = userEvent.setup();
+    setAuthTokens('admin-token', 'admin-refresh');
+    vi.mocked(authApi.me).mockResolvedValue({
+      id: 1,
+      email: 'admin@ems.local',
+      active: true,
+      roles: ['ROLE_ADMIN'],
+    });
+    vi.mocked(dashboardApi.fetchPrivilegedDashboard).mockResolvedValue({
+      employeeSummary: {
+        totalEmployees: 0,
+        activeEmployees: 0,
+        inactiveEmployees: 0,
+        onLeaveEmployees: 0,
+      },
+      departmentCounts: [],
+      leaveSummary: {
+        totalRequests: 0,
+        pendingRequests: 0,
+        approvedRequests: 0,
+        rejectedRequests: 0,
+        cancelledRequests: 0,
+      },
+      employeeGrowth: { year: 2026, months: [] },
+      recentLeaves: [],
+      recentEmployees: [],
+      recentAuditLogs: [],
+    });
+
+    const { container } = renderWithRoute('/');
+    expect(await screen.findByText(/Executive Workforce Overview/i)).toBeInTheDocument();
+
+    const sidebar = container.querySelector('aside[data-collapsed]');
+    expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+
+    const headerCollapseBtn = screen.getByRole('button', { name: /Collapse navigation sidebar/i });
+    expect(headerCollapseBtn).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(headerCollapseBtn);
+    expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    expect(localStorage.getItem('ems_sidebar_collapsed')).toBe('true');
+
+    const headerExpandBtn = screen.getByRole('button', { name: /Expand navigation sidebar/i });
+    expect(headerExpandBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(headerExpandBtn);
+    expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+    expect(localStorage.getItem('ems_sidebar_collapsed')).toBe('false');
   });
 });

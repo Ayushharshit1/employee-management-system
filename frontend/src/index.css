@@ -7,3 +7,9 @@
     @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
   }
 }
+
+html[data-density='compact'] table th,
+html[data-density='compact'] table td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
