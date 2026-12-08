@@ -17,6 +17,7 @@ import {
   Users,
   Briefcase,
   Mail,
+  Lock,
 } from 'lucide-react';
 import { employeesApi } from '../api/employees';
 import { auditLogsApi } from '../api/auditLogs';
@@ -55,6 +56,22 @@ const ownProfileSchema = z.object({
 
 type OwnProfileValues = z.infer<typeof ownProfileSchema>;
 
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters')
+      .max(100, 'New password must be at most 100 characters'),
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'New passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
 export function ProfilePage() {
   const { user, isAdmin, isPrivileged } = useAuth();
   const { showToast } = useToast();
@@ -74,6 +91,15 @@ export function ProfilePage() {
     formState: { errors, isSubmitting },
   } = useForm<OwnProfileValues>({
     resolver: zodResolver(ownProfileSchema),
+  });
+
+  const {
+    register: registerPassword,
+    handleSubmit: handlePasswordSubmit,
+    reset: resetPasswordForm,
+    formState: { errors: passwordErrors, isSubmitting: changingPassword },
+  } = useForm<ChangePasswordValues>({
+    resolver: zodResolver(changePasswordSchema),
   });
 
   const loadProfile = useCallback(async () => {
@@ -134,6 +160,23 @@ export function ProfilePage() {
       showToast('Contact information updated', 'success');
     } catch (err) {
       showToast('Update failed', 'error', extractApiError(err).message);
+    }
+  };
+
+  const onChangePassword = async (values: ChangePasswordValues) => {
+    try {
+      await authApi.changePassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      });
+      resetPasswordForm();
+      showToast(
+        'Password updated',
+        'success',
+        'Prior sessions and refresh tokens have been invalidated.'
+      );
+    } catch (err) {
+      showToast('Password change failed', 'error', extractApiError(err).message);
     }
   };
 
@@ -469,6 +512,90 @@ export function ProfilePage() {
                 </form>
               </div>
             )}
+          </div>
+
+          {/* Security Password Rotation Card */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                  <Lock className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                    Password & Session Rotation
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    Updating your password re-hashes credentials with BCrypt and revokes all other active JWT/refresh sessions.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={handlePasswordSubmit(onChangePassword)} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="current-password" className="mb-1 block text-xs font-semibold">
+                    Current Password *
+                  </label>
+                  <input
+                    id="current-password"
+                    type="password"
+                    autoComplete="current-password"
+                    {...registerPassword('currentPassword')}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  {passwordErrors.currentPassword && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      {passwordErrors.currentPassword.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="new-password" className="mb-1 block text-xs font-semibold">
+                    New Password *
+                  </label>
+                  <input
+                    id="new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    {...registerPassword('newPassword')}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  {passwordErrors.newPassword && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      {passwordErrors.newPassword.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="confirm-password" className="mb-1 block text-xs font-semibold">
+                    Confirm New Password *
+                  </label>
+                  <input
+                    id="confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    {...registerPassword('confirmPassword')}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  {passwordErrors.confirmPassword && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      {passwordErrors.confirmPassword.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={changingPassword}
+                  className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {changingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
           </div>
 
           {/* Admin Recent Audit Feed on Profile */}

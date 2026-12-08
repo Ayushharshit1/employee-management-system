@@ -18,6 +18,7 @@ vi.mock('../api/auth', () => ({
     login: vi.fn(),
     me: vi.fn(),
     logout: vi.fn(),
+    changePassword: vi.fn(),
   },
 }));
 
@@ -575,5 +576,51 @@ describe('Enterprise EMS Frontend', () => {
     await user.click(headerExpandBtn);
     expect(sidebar).toHaveAttribute('data-collapsed', 'false');
     expect(localStorage.getItem('ems_sidebar_collapsed')).toBe('false');
+  });
+
+  it('validates and submits password rotation from ProfilePage', async () => {
+    const user = userEvent.setup();
+    setAuthTokens('admin-token', 'admin-refresh');
+    vi.mocked(authApi.me).mockResolvedValue({
+      id: 1,
+      email: 'admin@ems.local',
+      active: true,
+      roles: ['ROLE_ADMIN'],
+    });
+    vi.mocked(authApi.changePassword).mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+      tokenType: 'Bearer',
+      expiresInSeconds: 900,
+      user: {
+        id: 1,
+        email: 'admin@ems.local',
+        active: true,
+        roles: ['ROLE_ADMIN'],
+      },
+    });
+
+    renderWithRoute('/profile');
+    expect(await screen.findByText(/Password & Session Rotation/i)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Current Password/i), 'OldPass123!');
+    await user.type(screen.getByLabelText(/^New Password \*/i), 'NewStrongPass789!');
+    await user.type(screen.getByLabelText(/Confirm New Password/i), 'Mismatch123!');
+    await user.click(screen.getByRole('button', { name: /Update Password/i }));
+
+    expect(await screen.findByText(/New passwords do not match/i)).toBeInTheDocument();
+    expect(authApi.changePassword).not.toHaveBeenCalled();
+
+    const confirmInput = screen.getByLabelText(/Confirm New Password/i);
+    await user.clear(confirmInput);
+    await user.type(confirmInput, 'NewStrongPass789!');
+    await user.click(screen.getByRole('button', { name: /Update Password/i }));
+
+    await waitFor(() => {
+      expect(authApi.changePassword).toHaveBeenCalledWith({
+        currentPassword: 'OldPass123!',
+        newPassword: 'NewStrongPass789!',
+      });
+    });
   });
 });

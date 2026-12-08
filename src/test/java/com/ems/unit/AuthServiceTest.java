@@ -2,6 +2,7 @@ package com.ems.unit;
 
 import com.ems.audit.service.AuditService;
 import com.ems.auth.dto.AuthResponse;
+import com.ems.auth.dto.ChangePasswordRequest;
 import com.ems.auth.dto.LoginRequest;
 import com.ems.auth.dto.RefreshTokenRequest;
 import com.ems.auth.dto.UserSummaryDto;
@@ -9,6 +10,7 @@ import com.ems.auth.service.AuthService;
 import com.ems.auth.service.RefreshTokenService;
 import com.ems.config.AppProperties;
 import com.ems.enums.RoleName;
+import com.ems.exception.BusinessRuleException;
 import com.ems.security.JwtService;
 import com.ems.user.entity.Role;
 import com.ems.user.entity.User;
@@ -22,6 +24,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 import java.util.Set;
@@ -52,10 +56,13 @@ class AuthServiceTest {
 
     private AuthService authService;
 
+    private PasswordEncoder passwordEncoder;
+
     private User activeUser;
 
     @BeforeEach
     void setUp() {
+        passwordEncoder = new BCryptPasswordEncoder();
         AppProperties appProperties = new AppProperties();
         appProperties.getJwt().setAccessTokenExpirationMs(900_000L);
         authService = new AuthService(
@@ -65,12 +72,14 @@ class AuthServiceTest {
                 refreshTokenService,
                 new UserMapper(),
                 appProperties,
-                auditService
+                auditService,
+                passwordEncoder
         );
 
         activeUser = new User();
         activeUser.setId(1L);
         activeUser.setEmail("admin@ems.local");
+        activeUser.setPasswordHash(passwordEncoder.encode("OldPass123!"));
         activeUser.setActive(true);
         activeUser.setTokenVersion(0);
         activeUser.setRoles(Set.of(new Role(RoleName.ROLE_ADMIN)));
@@ -122,5 +131,32 @@ class AuthServiceTest {
         verify(refreshTokenService).revokeAllForUser(1L);
         assertThat(activeUser.getTokenVersion()).isEqualTo(1);
         verify(userRepository).save(activeUser);
+    }
+
+    @Test
+    void changePasswordVerifiesCurrentPasswordRevokesSessionsAndIssuesFreshTokens() {
+        when(userRepository.findWithRolesById(1L)).thenReturn(Optional.of(activeUser));
+        when(userRepository.save(activeUser)).thenReturn(activeUser);
+        when(jwtService.generateAccessToken(activeUser)).thenReturn("fresh-jwt");
+        when(refreshTokenService.issueRefreshToken(activeUser)).thenReturn("fresh-refresh");
+
+        AuthResponse response = authService.changePassword(1L, new ChangePasswordRequest("OldPass123!", "NewStrongPass456!"));
+
+        assertThat(passwordEncoder.matches("NewStrongPass456!", activeUser.getPasswordHash())).isTrue();
+        assertThat(activeUser.getTokenVersion()).isEqualTo(1);
+        verify(refreshTokenService).revokeAllForUser(1L);
+        assertThat(response.accessToken()).isEqualTo("fresh-jwt");
+        assertThat(response.refreshToken()).isEqualTo("fresh-refresh");
+    }
+
+    @Test
+    void changePasswordRejectsIncorrectCurrentPasswordAndSamePassword() {
+        when(userRepository.findWithRolesById(1L)).thenReturn(Optional.of(activeUser));
+
+        assertThatThrownBy(() -> authService.changePassword(1L, new ChangePasswordRequest("WrongPass!", "NewStrongPass456!")))
+                .isInstanceOf(BadCredentialsException.class);
+
+        assertThatThrownBy(() -> authService.changePassword(1L, new ChangePasswordRequest("OldPass123!", "OldPass123!")))
+                .isInstanceOf(BusinessRuleException.class);
     }
 }

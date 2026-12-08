@@ -1,0 +1,67 @@
+name: Encrypted MySQL Backup
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mysql-encrypted-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypted MySQL Dump & Retention Upload
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required backup secrets
+        id: check_secrets
+        env:
+          HAS_HOST: ${{ secrets.BACKUP_MYSQL_HOST != '' }}
+          HAS_DB: ${{ secrets.BACKUP_MYSQL_DATABASE != '' }}
+          HAS_USER: ${{ secrets.BACKUP_MYSQL_USER != '' }}
+          HAS_PASS: ${{ secrets.BACKUP_MYSQL_PASSWORD != '' }}
+          HAS_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY != '' }}
+        run: |
+          if [ "$HAS_HOST" = "true" ] && [ "$HAS_DB" = "true" ] && [ "$HAS_USER" = "true" ] && [ "$HAS_PASS" = "true" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Backup secrets (BACKUP_MYSQL_HOST/DATABASE/USER/PASSWORD/ENCRYPTION_KEY) are not configured yet; skipping scheduled dump."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install MySQL 8 client tools
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+
+      - name: Run encrypted MySQL backup
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          MYSQL_HOST: ${{ secrets.BACKUP_MYSQL_HOST }}
+          MYSQL_PORT: ${{ secrets.BACKUP_MYSQL_PORT || '3306' }}
+          MYSQL_DATABASE: ${{ secrets.BACKUP_MYSQL_DATABASE }}
+          MYSQL_USER: ${{ secrets.BACKUP_MYSQL_USER }}
+          MYSQL_PWD: ${{ secrets.BACKUP_MYSQL_PASSWORD }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_DIR: ./backups
+          BACKUP_RETENTION_DAYS: "14"
+        run: |
+          chmod +x scripts/backup-mysql.sh
+          ./scripts/backup-mysql.sh
+
+      - name: Upload encrypted backup artifact
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ems-mysql-encrypted-backup-${{ github.run_number }}
+          path: |
+            backups/*.sql.gz.enc
+            backups/*.sha256
+          retention-days: 14
+          if-no-files-found: error
