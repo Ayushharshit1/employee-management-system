@@ -1,5 +1,6 @@
 package com.ems.integration;
 
+import com.ems.auth.dto.ChangePasswordRequest;
 import com.ems.auth.dto.LoginRequest;
 import com.ems.auth.dto.RefreshTokenRequest;
 import com.ems.enums.RoleName;
@@ -202,6 +203,55 @@ class AuthAndSecurityIntegrationTest extends AbstractIntegrationTest {
                         .content("{\"email\":\"badrole@ems.local\",\"password\":\"ValidPass123!\",\"roles\":[\"ROLE_UNKNOWN\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void changePasswordRotatesHashRevokesPriorSessionsAndAllowsNewLogin() throws Exception {
+        JsonNode initialAuth = login("admin@ems.local", "AdminPass123!");
+        String oldAccessToken = initialAuth.get("accessToken").asText();
+        String oldRefreshToken = initialAuth.get("refreshToken").asText();
+
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .header("Authorization", "Bearer " + oldAccessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("WrongPass!", "NewAdminPass789!"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_CREDENTIALS"));
+
+        MvcResult rotatedResult = mockMvc.perform(post("/api/v1/auth/change-password")
+                        .header("Authorization", "Bearer " + oldAccessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("AdminPass123!", "NewAdminPass789!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
+                .andReturn();
+
+        JsonNode rotatedData = objectMapper.readTree(rotatedResult.getResponse().getContentAsString()).get("data");
+        String newAccessToken = rotatedData.get("accessToken").asText();
+
+        // Prior access & refresh tokens are immediately invalidated
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + oldAccessToken))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RefreshTokenRequest(oldRefreshToken))))
+                .andExpect(status().isUnauthorized());
+
+        // New token works immediately and old password no longer logs in
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + newAccessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.email").value("admin@ems.local"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("admin@ems.local", "AdminPass123!"))))
+                .andExpect(status().isUnauthorized());
+
+        login("admin@ems.local", "NewAdminPass789!");
     }
 
     private JsonNode login(String email, String password) throws Exception {

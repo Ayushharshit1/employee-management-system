@@ -1,24 +1,60 @@
 # Enterprise Employee Management System
 
-A backend REST API for managing employees, departments, leave workflows, role-based access control, HR reporting, and audit logs using **Java 21**, **Spring Boot 3.5**, **Spring Security + JWT**, **Flyway**, and **MySQL 8**.
+[![Live App (Railway)](https://img.shields.io/badge/Live%20Demo-Railway-6366f1?style=flat-square)](https://frontend-production-f2eee860.up.railway.app)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-employee--management--system-181717?style=flat-square&logo=github)](https://github.com/Ayushharshit1/employee-management-system)
 
-> **Status:** Complete across all 13 implementation phases (ready for local test verification, GitHub push, and Railway/Render deployment).
+A full-stack **Enterprise Employee Management System (EMS)** built with **Java 21**, **Spring Boot 3.5**, **Spring Security + JWT**, **Flyway**, **MySQL 8**, and **React 18 + TypeScript + Vite + Tailwind CSS** for managing organizational headcount, departments, leave approvals, analytics reports, role-based access control, and immutable audit logs.
 
-## Features
-- **Authentication & RBAC:** Admin-controlled user onboarding, BCrypt password hashing, stateless HS256 JWT access tokens, SHA-256 hashed refresh-token rotation, immediate logout/deactivation via `tokenVersion`, and `ADMIN` / `HR` / `EMPLOYEE` permissions.
+- **Live Production URL:** https://frontend-production-f2eee860.up.railway.app
+- **GitHub Repository:** https://github.com/Ayushharshit1/employee-management-system
+
+---
+
+## Problem Statement
+
+Growing organizations often rely on disconnected spreadsheets and ad-hoc email threads to track employee records, department assignments, leave balances, and approval trails. That approach lacks strict role isolation, leaves no auditable record of sensitive HR actions, and invites calculation errors or overlapping leave approvals. **Enterprise EMS** unifies workforce directory management, transactional leave-balance tracking, executive analytics, and security auditing into a single containerized web platform with verifiable server-side RBAC.
+
+---
+
+## Key Features
+- **Authentication, Session Security & Password Rotation:** Admin-controlled user onboarding, BCrypt password hashing, stateless HS256 JWT access tokens (`15m`), SHA-256 hashed single-use refresh token rotation (`7d`) with replay-theft revocation, instant session invalidation via `tokenVersion`, sliding-window login rate limiting, and authenticated self-service password rotation (`POST /api/v1/auth/change-password`).
 - **Employee Management:** Full CRUD, keyword search, filtering by department/designation/status, pagination, sorting, ownership checks, and restricted self-profile updates.
-- **Department Management:** Department CRUD, employee assignment, and active-employee deactivation protection.
-- **Leave Management:** Leave submission (`CASUAL`, `SICK`, `EARNED`, `UNPAID`), configurable policy rules (past dates, weekend exclusion, negative balance), overlap detection, transactional balance deductions, non-self approval checks, and `@Version` optimistic locking.
-- **Reporting & Audit Trail:** Database `GROUP BY` / aggregate queries for HR summaries and admin-only audit logs.
+- **Department Management:** Organizational units with unique codes, employee assignments, and active-employee deactivation protection.
+- **Leave Management:** Leave workflows (`CASUAL`, `SICK`, `EARNED`, `UNPAID`), configurable policy rules (past dates, weekend exclusion, negative balance), overlap detection, transactional balance deductions, non-self approval checks, and `@Version` optimistic locking.
+- **Executive Analytics & Live Assistant:** Database `GROUP BY` / aggregate charts (`Recharts`), CSV/report visibility, live Spring Boot + MySQL **EMS Assistant** chatbot with role-aware query enforcement, collapsible grouped sidebar (`⌘B` / `Ctrl+B`), synchronized route browser-tab titles, and Light/Dark themes.
+- **Immutable Audit Trail & Settings Diagnostics:** Admin-only security/HR event audit log and real-time `/actuator/health` API connectivity monitoring.
+
+---
+
+## Roles & Permissions
+
+| Capability | `ROLE_ADMIN` | `ROLE_HR` | `ROLE_EMPLOYEE` |
+|---|---|---|---|
+| Overview & Live Analytics | Executive Summary | Executive Summary | Personal Summary & Balances |
+| Employee Directory (CRUD & Search) | Full Access | Full Access | Denied (`403` / Self-Profile Only) |
+| Department Management | Create / Update / Deactivate | Create / Update / Deactivate | Read-Only View |
+| Leave Requests & Approvals | Approve / Reject / Allocate Quotas | Approve / Reject / Allocate Quotas | Apply / Cancel Pending Own Leaves |
+| HR & Leave Reports | Full Access | Full Access | Denied (`403`) |
+| Audit Logs & User/Role Management | Full Access | Denied (`403`) | Denied (`403`) |
+| Profile & Password Rotation | System Identity & Password Rotation | Self Contact Info & Password Rotation | Self Contact Info & Password Rotation |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+  Client["Browser (React 18 + TS SPA)"] -->|"HTTPS :443"| Nginx["frontend (Nginx Unprivileged :8080)\nStatic SPA + /api/ & /actuator/health proxy"]
+  Nginx -->|"Private Network HTTP :8080"| Backend["app (Java 21 + Spring Boot 3.5.16)\nJWT · RBAC · Flyway · HikariCP"]
+  Backend -->|"Private Network JDBC :3306"| DB["MySQL 8\nPersistent Volume (/var/lib/mysql)"]
+```
 
 ## Technology Stack
-- **Language & Framework:** Java 21, Spring Boot 3.5.16, Maven
-- **Frontend Dashboard:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, Recharts, React Hook Form, Zod, Lucide React
-- **Database & Migrations:** MySQL 8/9, Spring Data JPA (Hibernate), Flyway
-- **Security:** Spring Security, JJWT (`0.12.7`), BCrypt
-- **API Docs:** Springdoc OpenAPI / Swagger UI (`2.8.17`)
-- **Testing:** JUnit 5, Mockito, MockMvc, Testcontainers (MySQL), Vitest, React Testing Library
-- **DevOps & CI:** Docker, Docker Compose, GitHub Actions
+- **Backend:** Java 21, Spring Boot 3.5.16, Spring Security, Spring Data JPA (Hibernate), Flyway (`flyway-mysql`), JJWT (`0.12.7`), Springdoc OpenAPI (`2.8.17`), Actuator, Maven
+- **Frontend:** React 18, TypeScript, Vite 6, Tailwind CSS, React Router 7, Axios, Recharts, React Hook Form, Zod, Lucide React
+- **Database:** MySQL 8
+- **Testing:** JUnit 5, Mockito, MockMvc, Testcontainers (MySQL), Vitest, React Testing Library, Playwright
+- **DevOps & Security:** Docker, Docker Compose, unprivileged Nginx, Railway, GitHub Actions CI, CodeQL, Dependabot
 
 ## Architecture, API & Engineering Docs
 - [System Architecture](docs/architecture.md)
@@ -28,6 +64,7 @@ A backend REST API for managing employees, departments, leave workflows, role-ba
 - [Testing Guide](docs/TESTING.md)
 - [Postman Collection](docs/postman_collection.json)
 - [Cloud Deployment Guide (Railway / Render / Docker)](docs/deployment.md)
+- [Encrypted MySQL Backup & Staging Restore Guide](docs/backup-and-restore.md)
 - [Contributing Guide](docs/CONTRIBUTING.md)
 
 ## Prerequisites (macOS)
@@ -87,6 +124,11 @@ curl -i http://localhost:3000/actuator/health
 |---|---|---|
 | `SPRING_PROFILES_ACTIVE` | Active Spring profile (`dev` or `prod`) | `dev` |
 | `SERVER_PORT` | HTTP server port | `8080` |
+| `PORT` | Platform-injected port override (Railway/containers) | `8080` |
+| `AUTH_MAX_ATTEMPTS_PER_MINUTE` | Sliding-window login/refresh rate limit per IP | `30` |
+| `VITE_API_BASE_URL` | Frontend build-time API base URL | `/api/v1` (Docker) |
+| `API_UPSTREAM` | Nginx internal backend upstream URL | `http://app:8080` |
+| `NGINX_RESOLVER` | Nginx dynamic DNS resolver IP | `127.0.0.11` |
 | `DB_HOST` | MySQL host | `localhost` |
 | `DB_PORT` | MySQL port | `3306` |
 | `DB_NAME` | MySQL database name | `ems_db` |
@@ -123,15 +165,21 @@ mvn clean verify
 # Run integration tests against isolated local MySQL (ems_test_db, no Docker)
 mvn test -Dspring.profiles.active=test,localtest -Dems.test.local-mysql=true
 
-# Run frontend unit/component tests & production build
-cd frontend && npm test && npm run build
+# Run frontend unit/component tests, audit, & production build
+cd frontend && npm test && npm audit --omit=dev && npm run build
 
 # Run Playwright E2E tests (requires backend + frontend running and E2E_ADMIN_EMAIL/PASSWORD)
 cd frontend && npx playwright install chromium && npm run test:e2e
 ```
 
+## Production Deployment (Railway)
+Production runs as 3 isolated services (`frontend`, private `app`, and managed `MySQL` with `/var/lib/mysql` persistent storage) over Railway's private network (`app.railway.internal`):
+- **Live App:** https://frontend-production-f2eee860.up.railway.app
+- **Health Endpoint:** https://frontend-production-f2eee860.up.railway.app/actuator/health
+- **Backups:** Supports Railway Pro snapshots + PITR or the encrypted off-site `mysqldump` pipeline in [.github/workflows/backup-mysql.yml](.github/workflows/backup-mysql.yml) and [docs/backup-and-restore.md](docs/backup-and-restore.md).
+
 ## CI/CD (GitHub Actions)
-Every push/PR to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml): compiles with Java 21, runs unit tests, runs Testcontainers integration tests, packages the JAR, uploads test reports/artifacts, and builds the Docker image.
+Every push/PR to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml): validates compose config, runs unit & Testcontainers integration tests, audits/tests/builds the React frontend, runs CodeQL analysis, and builds both Docker images.
 
 ## Security Notes
 - Never commit `.env`, `frontend/.env`, or real production credentials.

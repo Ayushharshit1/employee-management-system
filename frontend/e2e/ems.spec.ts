@@ -7,6 +7,7 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
   test('1 & 10. Opens app and redirects unauthorized route access to login', async ({ page }) => {
     await page.goto('/employees');
     await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveTitle('Enterprise EMS · Sign In');
     await expect(page.getByText(/Enterprise EMS/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Sign In/i })).toBeVisible();
   });
@@ -31,6 +32,7 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
 
     // 3. Dashboard loading
     await expect(page.getByText(/Executive Workforce Overview/i)).toBeVisible();
+    await expect(page).toHaveTitle('Enterprise EMS · Overview');
     await expect(page.getByText(/Total Employees/i)).toBeVisible();
     await expect(page.getByText(/Employee Growth/i)).toBeVisible();
     await expect(page.getByText(/Department Distribution/i)).toBeVisible();
@@ -38,6 +40,7 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
     // 4. Department listing (ensure at least one active department exists on fresh installs)
     await page.getByRole('link', { name: 'Departments' }).click();
     await expect(page).toHaveURL(/\/departments/);
+    await expect(page).toHaveTitle('Enterprise EMS · Departments');
     await expect(page.getByRole('heading', { name: 'Departments' })).toBeVisible();
     await page.getByLabel('Active only').check();
     await expect(
@@ -55,6 +58,7 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
     // 5. Employee listing
     await page.getByRole('link', { name: 'Employees' }).click();
     await expect(page).toHaveURL(/\/employees/);
+    await expect(page).toHaveTitle('Enterprise EMS · Employees');
     await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible();
 
     // 6. Adding an employee
@@ -87,6 +91,7 @@ test.describe('Enterprise EMS End-to-End Suite', () => {
     // 8. Leave management
     await page.getByRole('link', { name: 'Leave Management' }).click();
     await expect(page).toHaveURL(/\/leaves/);
+    await expect(page).toHaveTitle('Enterprise EMS · Leave Management');
     await expect(page.getByRole('heading', { name: 'Leave Management' })).toBeVisible();
 
     // 9. Logout

@@ -1,6 +1,7 @@
 package com.ems.auth.controller;
 
 import com.ems.auth.dto.AuthResponse;
+import com.ems.auth.dto.ChangePasswordRequest;
 import com.ems.auth.dto.LoginRequest;
 import com.ems.auth.dto.RefreshTokenRequest;
 import com.ems.auth.dto.UserSummaryDto;
@@ -44,6 +45,16 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> logout(@AuthenticationPrincipal CustomUserDetails principal) {
         authService.logout(principal.getUserId());
         return ResponseEntity.ok(ApiResponse.ok("Logged out successfully"));
+    }
+
+    @PostMapping("/change-password")
+    @Operation(summary = "Change authenticated user's password and invalidate prior sessions")
+    public ResponseEntity<ApiResponse<AuthResponse>> changePassword(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        AuthResponse rotated = authService.changePassword(principal.getUserId(), request);
+        return ResponseEntity.ok(ApiResponse.ok("Password updated successfully", rotated));
     }
 
     @GetMapping("/me")

@@ -6,9 +6,21 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export const authApi = {
   async login(payload: LoginPayload): Promise<AuthResponse> {
     const res = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', payload);
+    const data = unwrapData(res.data);
+    setAuthTokens(data.accessToken, data.refreshToken);
+    return data;
+  },
+
+  async changePassword(payload: ChangePasswordPayload): Promise<AuthResponse> {
+    const res = await apiClient.post<ApiResponse<AuthResponse>>('/auth/change-password', payload);
     const data = unwrapData(res.data);
     setAuthTokens(data.accessToken, data.refreshToken);
     return data;
